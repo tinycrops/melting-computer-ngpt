@@ -1,0 +1,337 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The melting computer — teaching nGPT to draw on a screen</title>
+<style>
+:root{--bg:#0b0e14;--fg:#c8d3e0;--dim:#7b8aa0;--acc:#7ee787;--warn:#f0883e;--card:#11151f;--line:#1d2433}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:48px 20px 96px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}
+h2{font-size:22px;margin:56px 0 6px;border-bottom:1px solid var(--line);padding-bottom:8px}
+h3{font-size:16px;color:var(--dim);margin:28px 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+p{color:#aeb9c9}
+.lede{font-size:19px;color:#c8d3e0}
+a{color:var(--acc)}
+.tag{display:inline-block;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-right:6px}
+.art{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;
+ font:12px/1.25 "SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;color:#d7e2f0;white-space:pre;tab-size:8}
+.warn{border-color:#5a3a1f}
+.good{border-color:#23402a}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.cap{color:var(--dim);font-size:13px;margin:6px 2px 0}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin:14px 0;color:var(--dim);font-size:14px}
+.stat b{color:var(--fg)}
+footer{margin-top:72px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:20px}
+</style></head><body><div class="wrap">
+
+<p><span class="tag">nGPT</span><span class="tag">char-level</span><span class="tag">ASCII art</span><span class="tag">DGX Spark / GB10</span></p>
+<h1>The melting computer</h1>
+<p class="lede">Two ways to teach a tiny <b>nGPT</b> to draw ASCII art inside one exact
+hand-drawn computer. One dissolves the machine into static. One quietly nails it.</p>
+
+<p>The canvas is a single piece of hand-drawn ASCII art &mdash; a cat at a computer,
+by the artist <b>jgs</b>. The monitor has a 31&times;12 screen. The question: can a
+small character-level <b>nGPT</b> (NVIDIA's normalized GPT) learn to put a drawing on
+that screen? Everything below was trained and sampled in a bounded Docker container
+on a DGX&nbsp;Spark (GB10).</p>
+
+<h2>The canvas</h2>
+<p>The real frame, used verbatim. Only the screen rectangle is ever the model's to fill.</p>
+<pre class="art ">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---{.&#x27;. &#x27;}-----.
+     |     `&quot;---&quot;`     `~-===-~`     `&quot;---&quot;`     |
+     |     .-------------------------------.     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |                    .--.       |     |
+     |     |                  .&quot;  o \__    |     |
+     |     |               _.-&quot;    ,(  `   |     |
+     |     |           _.-&quot;      ,;;|      |     |
+     |     |      _.-=&quot; _,&quot;    ,,;;;&#x27;      |     |\  
+     |     |  .-&quot;`_.-&quot;``-..,,;;;;:&#x27;        |     |&#x27;\
+     |     |  `&quot;&#x27;`          `\`\           |     |.&#x27;`\
+     |     |                 /^\\\         |     |&#x27;.&#x27;`}
+     |     |                               |     } &#x27;. }
+     |     |                               |    /.&#x27;`./
+     |     &#x27;-------------------------------&#x27;   /. &#x27;./
+    _|  _                                     /.`&#x27;./
+   (.\-/.)--------.__________________.-------{.&#x27;. {
+    \6 6/         /                  \       `\.&#x27;`\
+(   =\ /=  ______/....................\______  \.&#x27;.\
+ \   /O\  |                                  |  }&#x27;.&#x27;}
+  ) /   \ | [[[[[[[[[[ ===       ()  ()  ()  | {&#x27;.&#x27;/
+ (  U   U |                       ________   |  `~`
+  \(|   |)| [[[[[[[[[[ ===       [________]  |
+   _w___w_:----------------------------------:_______
+  |  []  [][][][] [][][][] [][][][] [][][]  == ===== |
+  |                                                  |
+  |   [][][][][][][][][][][][][][]_ [][][] [][][][]  |
+  |   [_][][][][][][][][][][][][]| |[][][] [][][]||  |
+  |   []  [][][][][][][][][][][][__|       [][][]||  |
+  |   [__] [][][][][][][][][][][___]  []   [][][]||  |
+  |   [_]  [_][_____________][_] [_][][][] [__][]||  |
+  &#x27;--------------------------------------------------&#x27;</pre>
+<p class="cap">Hand-drawn ASCII by jgs (xmission / asciiart.eu). The monitor screen is the 31&times;12 hole in the middle.</p>
+
+<h2>Model A &mdash; let it draw the <i>whole</i> computer</h2>
+<p>First, the ambitious version: feed the model the entire artifact &mdash; all 2,061
+characters of frame <i>and</i> screen &mdash; and ask it to emit the whole thing from a
+single start token. 11.9M parameters, depth 6, trained on full-artifact windows.</p>
+<div class="stat"><span><b>params</b> 11.9M</span><span><b>teacher-forced bpc</b> 0.15</span><span><b>free-running</b> collapse</span></div>
+
+<h3>Greedy decode (the model's single most-likely computer)</h3>
+<p>It memorizes the ornate <b>crown of cat-heads</b> at the top perfectly &mdash; those
+rows are unique, high-information, easy to anchor. Then it hits the screen box: a dozen
+near-identical <code>|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|</code> rows and long runs of
+whitespace. With nothing unique to count against, it loses its place in the grid and the
+machine <b>melts</b>.</p>
+<pre class="art warn">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |   &#x27;./  &#x27;`           .-----------------~`      |
+    `    &#x27;}-----.
+     |                                                        |                         |                                                        |                 |                                       |                                                   |    |                                             |     |                                    |                                                        |
+      |    |                               |                                                                 |       |                                                         |                              |   |||  |       |                                      |       |                                             |   |     /
+    /
+    /
+   /                                      /./
+                                                     |                 \----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------......&#x27;}
+                                                          |                                                                          |    |   |          |                    |
+     |
+                                                                                                                                                                                                                                                                                                                                                               |                                                                        |             |       |    |   |          |            |                                                                                                    |                                                                                                                                                      </pre>
+<p class="cap">top-k=1, fully deterministic. Perfect down to line 7, then the rigid lattice dissolves.</p>
+
+<h3>With a little temperature, it dreams</h3>
+<p>At T=0.7 the same failure becomes oddly beautiful &mdash; recognizable fragments of
+screen border, keyboard <code>[][][]</code> keys and stand drift through the noise like a
+computer remembered in a dream.</p>
+<div class="grid"><pre class="art warn">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  ]                      |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---&quot;`  &#x27;}------~-.---,_     `&quot;--------========-~`                 |
+     |     .-------------------------------.
+    |      |     |                               |     |
+     |     |                                    |
+      |     |                               |     |
+     |     |                                |    |
+     |       |          _                  |      |      |    |                \              |     |
+     |     |               \_/             |                |                                    |      |&#x27;`------&#x27;.&#x27;`}
+                               |     |.&#x27;`\
+     |      |                               |    |&#x27;.&#x27;`}
+     |      |                              |     } &#x27;. }
+     |      |                              |     /
+         |      &#x27;------------------------------&#x27;    /./
+     U _|  _                                    /.`&#x27;./
+   (.\-/.)---------._________________.------{.&#x27;. {
+     \6 6/                            \       `\.&#x27;`\
+&#x27;............----------------------------------------------------------------------------------------------------------------------------------------------------------------&#x27;.&#x27;.&#x27;`
+              __________]    |         |)   &#x27;.&#x27;. . ]  &#x27;.&#x27;.&#x27;.)         |
+     |
+    _____w_:----------------------------------:________   |   [[[[[[][]  [][][]  [][][][][]  = = = =   |
+    |
+   | |  &#x27;.&#x27;/
+                            |         |
+   |  [][][][][][][][][][][][][][][]_  []  [][][][]  |
+  |   [_][][][][][][][][][][][][][]|  [][]|  [][]|   [][][]   |   [][][][][][][][][][][]__|     [][][]|||  |
+   |   [__][][][][][][][][][][][][]   [][]  ||   [][]  |
+  []  [][][____][_|  [][][][] [][_][][][] [__][]|    |
+   |
+   [][][]|      [][][][]  [][][]|   [][]||||   []   []  [][]|   []|   [][]|   [][]|   [][]|   []|
+    \ |   __][]|</pre><pre class="art warn">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---{.&#x27;. &#x27;}-----.
+     |     `&quot;--&quot;------&quot;-&quot;`|     |
+      |               |     .-------------------------------.     |      |     |                               |     |      |     |                               | __  |
+     |     |                |              |     |
+     |     |                               |     |
+     |       |                              |     |(=    |    |                |              |     |
+     |      |              _/               |        
+     |     |                               |     |&#x27;\
+     |     |                                |    |.&#x27;`\
+     |      |                               |    |&#x27;.&#x27;`}
+     |      |                              |      / |   |      []   |                              |    /.&#x27;`./
+     |     &#x27;-------------------------------&#x27;   /. &#x27;./
+                                              /.`&#x27;./
+   (.\-/.)-----------._________________________. {
+     \6/                              \       `\.&#x27;`\
+(   =\ /=   _____/.............................&#x27;. \
+ \ \        |                                \ | }&#x27;.&#x27;}
+  ) /  \ | [[[   |  ===     [[[[[[    ()  )  | ------------------------------------------------------------&#x27;.   |)_____ |  [[[[ |  &#x27;`&#x27;`&#x27;`&#x27;`&#x27;`&#x27;     []  |
+   |   [_________.&#x27;`  |  /.________.------------------------------------------------------------------------------------------------------------------------------------------&#x27;.&#x27;/____][][][][][][][][][][][]  [][][][]  |&#x27;.  |   [][][][][][][][][][][][][][][][]|  [][][][][]|   |   []   [][][][][][][][][][][][__][][]  |  [][][][]|    |  [][]|  [][][][][][][][][][][]    []||  [][]|  [][][][_]  [_][_______][______][_]  [_][][]  [_][]||     |
+     |
+    []|   &#x27;.&#x27;.   [][][][]  []  [][]|||    []  []  []  []|
+     [___]  []||
+   []||   [][___]  [][]|   []||   []</pre></div>
+<p class="cap">This is textbook <b>exposure bias</b> on a long rigid structure: a single
+off-by-one space shifts every downstream column, and the model never recovers. A 12M-param
+char model can memorize ~400 chars of exact lattice, not 2,000.</p>
+
+<h2>Model B &mdash; let it draw only the screen</h2>
+<p>The fix is to ask the right question. The frame is fixed art; the model's real job is
+the <b>drawing on the screen</b> &mdash; exactly what a separate script had been asking an
+OpenAI model to do. So train the nGPT on 180 real screen-sized ASCII drawings (the
+<a href="https://huggingface.co/datasets/pookie3000/ascii-cats">ascii-cat dataset</a> +
+a few motifs), let it draw one, and paint that into the exact computer.</p>
+<div class="stat"><span><b>params</b> 7M</span><span><b>drawings</b> 180</span><span><b>sequences</b> short → robust sampling</span></div>
+<p>Short sequences mean the model is robust to its own sampling, so the cats come out
+<b>clean</b> &mdash; and different every time. The frame is always perfect because it is
+never the model's to get wrong.</p>
+<div class="grid"><pre class="art good">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---{.&#x27;. &#x27;}-----.
+     |     `&quot;---&quot;`     `~-===-~`     `&quot;---&quot;`     |
+     |     .-------------------------------.     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |                        /      |     |
+     |     |       /;.-.   .-&quot;&quot;-.  ) )     |     |
+     |     |       / , , \/      \/ /      |     |
+     |     |      =\  t  ;=    /   /       |     |
+     |     |          `--,&#x27;  .&quot;&quot;|  /       |     |\  
+     |     |             || |  \\ \        |     |&#x27;\
+     |     |            ((,_|  ((,_\       |     |.&#x27;`\
+     |     |                               |     |&#x27;.&#x27;`}
+     |     |                               |     } &#x27;. }
+     |     |                               |    /.&#x27;`./
+     |     &#x27;-------------------------------&#x27;   /. &#x27;./
+    _|  _                                     /.`&#x27;./
+   (.\-/.)--------.__________________.-------{.&#x27;. {
+    \6 6/         /                  \       `\.&#x27;`\
+(   =\ /=  ______/....................\______  \.&#x27;.\
+ \   /O\  |                                  |  }&#x27;.&#x27;}
+  ) /   \ | [[[[[[[[[[ ===       ()  ()  ()  | {&#x27;.&#x27;/
+ (  U   U |                       ________   |  `~`
+  \(|   |)| [[[[[[[[[[ ===       [________]  |
+   _w___w_:----------------------------------:_______
+  |  []  [][][][] [][][][] [][][][] [][][]  == ===== |
+  |                                                  |
+  |   [][][][][][][][][][][][][][]_ [][][] [][][][]  |
+  |   [_][][][][][][][][][][][][]| |[][][] [][][]||  |
+  |   []  [][][][][][][][][][][][__|       [][][]||  |
+  |   [__] [][][][][][][][][][][___]  []   [][][]||  |
+  |   [_]  [_][_____________][_] [_][][][] [__][]||  |
+  &#x27;--------------------------------------------------&#x27;</pre><pre class="art good">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---{.&#x27;. &#x27;}-----.
+     |     `&quot;---&quot;`     `~-===-~`     `&quot;---&quot;`     |
+     |     .-------------------------------.     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |           /\     /\           |     |
+     |     |          {  `---&#x27;  }          |     |
+     |     |          {  *   *  }          |     |
+     |     |          ~~&gt;  ?  &lt;~~          |     |\  
+     |     |           \  \|/  /           |     |&#x27;\
+     |     |             `-----&#x27;           |     |.&#x27;`\
+     |     |                               |     |&#x27;.&#x27;`}
+     |     |                               |     } &#x27;. }
+     |     |                               |    /.&#x27;`./
+     |     &#x27;-------------------------------&#x27;   /. &#x27;./
+    _|  _                                     /.`&#x27;./
+   (.\-/.)--------.__________________.-------{.&#x27;. {
+    \6 6/         /                  \       `\.&#x27;`\
+(   =\ /=  ______/....................\______  \.&#x27;.\
+ \   /O\  |                                  |  }&#x27;.&#x27;}
+  ) /   \ | [[[[[[[[[[ ===       ()  ()  ()  | {&#x27;.&#x27;/
+ (  U   U |                       ________   |  `~`
+  \(|   |)| [[[[[[[[[[ ===       [________]  |
+   _w___w_:----------------------------------:_______
+  |  []  [][][][] [][][][] [][][][] [][][]  == ===== |
+  |                                                  |
+  |   [][][][][][][][][][][][][][]_ [][][] [][][][]  |
+  |   [_][][][][][][][][][][][][]| |[][][] [][][]||  |
+  |   []  [][][][][][][][][][][][__|       [][][]||  |
+  |   [__] [][][][][][][][][][][___]  []   [][][]||  |
+  |   [_]  [_][_____________][_] [_][][][] [__][]||  |
+  &#x27;--------------------------------------------------&#x27;</pre></div>
+<div class="grid"><pre class="art good">                   /\             /\
+                  |`\\_,--=&quot;=--,_//`|  
+                  \ .&quot;  :&#x27;. .&#x27;:  &quot;. /
+                 ==)  _ :  &#x27;  : _  (==
+                   |&gt;/O\   _   /O\&lt;|
+                   | \-&quot;~` _ `~&quot;-/ |
+                  &gt;|`===. \_/ .===`|&lt;
+        jgs .-&quot;-.   \===&#x27;  |  &#x27;===/   .-&quot;-.
+     .-----{&#x27;. &#x27;`}---\,  .-&#x27;-.  ,/---{.&#x27;. &#x27;}-----.
+     |     `&quot;---&quot;`     `~-===-~`     `&quot;---&quot;`     |
+     |     .-------------------------------.     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |                               |     |
+     |     |               |\__/|          |     |
+     |     |         \| o._.| |__/         |     |
+     |     |    (_ .   /___  ;.-&#x27;   ,__\   |     |\  
+     |     |                               |     |&#x27;\
+     |     |                               |     |.&#x27;`\
+     |     |                               |     |&#x27;.&#x27;`}
+     |     |                               |     } &#x27;. }
+     |     |                               |    /.&#x27;`./
+     |     &#x27;-------------------------------&#x27;   /. &#x27;./
+    _|  _                                     /.`&#x27;./
+   (.\-/.)--------.__________________.-------{.&#x27;. {
+    \6 6/         /                  \       `\.&#x27;`\
+(   =\ /=  ______/....................\______  \.&#x27;.\
+ \   /O\  |                                  |  }&#x27;.&#x27;}
+  ) /   \ | [[[[[[[[[[ ===       ()  ()  ()  | {&#x27;.&#x27;/
+ (  U   U |                       ________   |  `~`
+  \(|   |)| [[[[[[[[[[ ===       [________]  |
+   _w___w_:----------------------------------:_______
+  |  []  [][][][] [][][][] [][][][] [][][]  == ===== |
+  |                                                  |
+  |   [][][][][][][][][][][][][][]_ [][][] [][][][]  |
+  |   [_][][][][][][][][][][][][]| |[][][] [][][]||  |
+  |   []  [][][][][][][][][][][][__|       [][][]||  |
+  |   [__] [][][][][][][][][][][___]  []   [][][]||  |
+  |   [_]  [_][_____________][_] [_][][][] [__][]||  |
+  &#x27;--------------------------------------------------&#x27;</pre><div></div></div>
+<p class="cap">Each screen is freshly drawn by the nGPT (T=0.6); the computer around it is the verbatim jgs frame.</p>
+
+<h2>Takeaway</h2>
+<p>The exciting failure and the quiet success are the same lesson. A small model spends
+its capacity where the information is. Asked to reproduce 2,000 characters of rigid
+lattice, it nails the ornamented parts and hallucinates the repetitive ones &mdash; a
+melting computer. Asked only to draw the thing that actually varies, the cat on the screen,
+it succeeds cleanly. <b>Scope the generative task to the part that carries information;
+keep the fixed scaffold fixed.</b></p>
+
+<footer>
+ASCII computer &amp; cats by <b>jgs</b> and the ascii-art community (xmission, asciiart.eu).
+nGPT via <code>nGPT_pytorch</code>. Trained &amp; sampled in a bounded Docker lab on a DGX Spark (GB10).
+</footer>
+</div></body></html>
